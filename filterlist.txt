@@ -1,65 +1,237 @@
-! Block NBA shit
-youtube.com##ytd-rich-item-renderer:has-text(Purchased)
-youtube.com##ytd-rich-item-renderer:has(ytd-channel-name:has-text(NBA))
+! Title: Personal filters
+! Syntax: uBlock Origin static filters, written for Brave Shields
+! (brave://settings/shields/filters > "Create custom filters").
+!
+! Procedural operators are chained (a:has-text(x):upward(b)), never nested inside
+! :has(), because Brave's engine treats :has() as plain CSS and does not parse
+! operators inside it.
 
-! Hide anything with a "Mix" badge
-youtube.com##ytd-rich-item-renderer:has(.yt-badge-shape__text:has-text(Mix))
+! ===========================================================================
+! YouTube
+! ===========================================================================
+
+! Purchased items and NBA channel videos on the home grid.
+youtube.com##ytd-rich-item-renderer:has-text(Purchased)
+youtube.com##ytd-rich-item-renderer ytd-channel-name:has-text(NBA):upward(ytd-rich-item-renderer)
+
+! Mixes, in the home grid and in search results.
+youtube.com##ytd-rich-item-renderer .yt-badge-shape__text:has-text(Mix):upward(ytd-rich-item-renderer)
+youtube.com##ytd-video-renderer .yt-badge-shape__text:has-text(Mix):upward(ytd-video-renderer)
 youtube.com##ytd-rich-item-renderer:has-text(Mix -)
-youtube.com##ytd-video-renderer:has(.yt-badge-shape__text:has-text(Mix))
 youtube.com##ytd-video-renderer:has-text(Mix -)
 youtube.com##ytd-rich-item-renderer:has-text(My Mix)
 
-! Block memebers only videos on YouTube.
-youtube.com##yt-lockup-view-model:has-text("Members only")
+! Members-only videos.
+youtube.com##yt-lockup-view-model:has-text(Members only)
 
-! Block LinkedIn Premium Ads, News, and other stuff.
-www.linkedin.com##.link-without-visited-state.global-nav__primary-link.global-nav__primary-link--premium-upsell.global-nav__spotlight-premium-upsell.premium-upsell-link--truncate.premium-upsell-link--margin
+! ===========================================================================
+! LinkedIn
+! ===========================================================================
+! Current UI rules were written against page dumps from 2026-12-26 (/feed/,
+! /mynetwork/grow/, /jobs/, /in/<profile>/). Class names there (g1z...) are
+! build-generated and componentkey UUIDs change per load, so rules anchor on
+! hrefs, element ids, icon ids, ARIA labels and data-testid.
+
+! -- LinkedIn: Premium upsells
+
+! Top nav: "Retry Premium" / "Try Premium" button. Has no href or label; the
+! Premium chip icon is the only stable hook.
+www.linkedin.com##header div[role="button"]:has(> div > svg[id^="premium-chip"])
+
+! Feed, left rail: "Limited offer: Retry Premium free" card under the profile card.
+www.linkedin.com##aside[aria-label="Sidebar"] div:has(> div > div[data-display-contents="true"] > div > a[href*="/premium/products"])
+
+! Feed, top of timeline: Launchpad card, only when it is carrying a Premium pitch.
+! Hides the outer list slot so the feed's flex gap does not double up.
+www.linkedin.com##[data-testid="mainFeed"] > div:has(> #Launchpad_LaunchpadComponent a[href*="/premium/products"])
+
+! My Network: "People who viewed your profile" carousel (anonymised teasers plus
+! an "Unlock all with Premium" card).
+www.linkedin.com##[data-sdui-screen*="mynetwork"] section:has([data-testid="carousel"] a[href*="/premium/products"])
+
+! Jobs home: "See the full list of jobs where you'd be a top applicant" card,
+! and the divider that follows it.
+www.linkedin.com##[data-testid="JobsHomeFeedModuleListCollection"] div[data-display-contents="true"]:has(> div[componentkey^="auto-component"] a[href*="/premium/products"])
+www.linkedin.com##[data-testid="JobsHomeFeedModuleListCollection"] div[data-display-contents="true"]:has(> div[componentkey^="auto-component"] a[href*="/premium/products"]) + hr
+
+! Jobs: "You'd be a top applicant" Premium teaser line inside job cards.
+www.linkedin.com##a[href*="/jobs/"] div:has(> svg[id^="premium-chip"])
+
+! Sidebar nav entries flagged with the Premium chip (e.g. Jobs > "My Career Insights").
+www.linkedin.com##li:has(> a svg[id^="premium-chip"])
+
+! Profile: "Suggested for you" card, only when it is carrying a Premium pitch.
+www.linkedin.com##[id^="com.linkedin.sdui.profile.card."][id$="SuggestedForYou"]:has(a[href*="/premium/products"])
+
+! Profile: "Who your viewers also viewed" (anonymised, Premium-gated).
+www.linkedin.com##[id^="profileAsideBrowsemap"]
+
+! Profile top card: "Enhance profile" (Premium AI rewrite). No attributes on the
+! button, so this one needs text matching.
+www.linkedin.com##[id^="com.linkedin.sdui.profile.card."][id$="Topcard"] button:has-text(/^Enhance profile$/)
+
+! Catch-all: any remaining link into the Premium purchase flow (Me menu,
+! For Business panel, pages not covered above). Hides the link only, so a
+! surrounding card may remain; add a container rule above when that happens.
+www.linkedin.com##a[href*="/premium/products"]
+
+! -- LinkedIn: Ads and promoted content
+
+! Display ad slots (feed right rail, My Network left rail, profile right rail
+! and profile bottom banner). The iframe is served first-party from
+! /tscp-serving/, so block the request and hide the card around it.
+||linkedin.com/tscp-serving/$subdocument
+www.linkedin.com##div:has(> div > iframe[title="advertisement"])
+
+! Feed: promoted posts. Nothing but the "Promoted" label distinguishes them from
+! organic posts, so this is the one rule that depends on English UI text.
+! Hides the post card, not its list slot (slot-to-post mapping is unverified for
+! lazily loaded posts), which can leave a slightly larger gap.
+www.linkedin.com##[data-testid="mainFeed"] p:has-text(/^Promoted( by .+)?$/):upward([role="listitem"])
+
+! Jobs: promoted job cards and their dividers. Organic cards carry
+! eBP=NON_CHARGEABLE or eBP=NOT_ELIGIBLE_FOR_CHARGING; billable (promoted) ones
+! carry an encoded token starting CwEAAA. Held for all 46 cards in the dump
+! (30 promoted, 16 organic).
+www.linkedin.com##div[data-display-contents="true"]:has(> a[href*="/jobs/"][href*="eBP=CwEAAA"])
+www.linkedin.com##div[data-display-contents="true"]:has(> a[href*="/jobs/"][href*="eBP=CwEAAA"]) + hr
+
+! -- LinkedIn: Filler (opinionated; delete any line you disagree with)
+
+! Top nav: "For Business" menu (Sales Navigator, Talent, Ads, Learning upsells).
+www.linkedin.com##header nav:has(> ul > li > button svg[id$="grid-fill-medium"])
+
+! Feed, right rail: "LinkedIn Puzzle Games" card.
+www.linkedin.com##aside[aria-label="Aside"] div:has(> div > div[data-display-contents="true"] > div > #feedRightNavGamesComponentRef)
+
+! Feed, right rail: "LinkedIn News" card.
+www.linkedin.com##aside[aria-label="Aside"] div:has(> div > div[data-display-contents="true"] > div > div > a[href*="/news/daily-rundown"])
+
+! My Network: "Need a 30 second break?" games promo.
+www.linkedin.com##section:has(> div > div > a[href*="/games/"])
+
+! News and games catch-all: any other link into /news/ or /games/ (in-feed
+! modules, menus, pages not dumped). Hides the link only; a surrounding card
+! may remain. Prefix match so company slugs containing "news" or "games" are
+! unaffected.
+www.linkedin.com##a[href^="https://www.linkedin.com/news/"]
+www.linkedin.com##a[href^="/news/"]
+www.linkedin.com##a[href^="https://www.linkedin.com/games/"]
+www.linkedin.com##a[href^="/games/"]
+
+! Jobs, left rail: "Post a free job" (Recruiter funnel).
+www.linkedin.com##nav:has(> ul > li > a[href*="/talent/job-posting"])
+
+! Profile, right rail: "People you may know" and "You might like".
+www.linkedin.com##[id^="profileAsidePymk"]
+www.linkedin.com##[id^="profileAsideProduct"]
+
+! Profile: "Connected apps" and "Influences" prompt cards.
+www.linkedin.com##[id^="com.linkedin.sdui.profile.card."][id$="ConnectedAccountsTopLevel"]
+www.linkedin.com##[id^="com.linkedin.sdui.profile.card."][id$="WhatShapesMeTopLevel"]
+
+! -- LinkedIn: legacy UI
+! Older Ember front end, still shipped for pages not yet migrated. None of these
+! classes appear in the four dumped pages; kept for the pages that were not dumped.
+www.linkedin.com##.global-nav__primary-link--premium-upsell
 www.linkedin.com##.artdeco-card.overflow-hidden.ph1.mb2
 www.linkedin.com###feed-news-module
 www.linkedin.com##.scaffold-layout__aside
-www.linkedin.com##div._41d7c0ef.c52ca6c9._59750e0e._2926a17a.bd62f75f._53cadc0f.d37c9a47.ac4a3cce._84051350._32016b0e._6c0c2182._52f9f6b8._28b00e27.b91cd193._4779af74._9d05de19._2b0bf90b._86c0ae8d._34b39356._6042b695._4680ad55:nth-of-type(3)
-www.linkedin.com##.ab56a88b.f7a912ff > ._6c0c2182.feca05d1._4779af74._9d05de19 > li._3bb1a9af.e15aa6d9.fd008f81._8c3d767f:nth-of-type(2) > ._1037cafb._7faa2318._13d6764c._6dd426a9.c7e1cb72._6c0c2182._52f9f6b8.d5191d4a._0ed76a75._9e39ee51._4860df0c.ac194920.f304c9d7._5a674158.f88ec504._13d3caa8.f9d124fd._7b61d5c8
+
+! Dismissed job cards.
 www.linkedin.com##a:has(button[data-view-name="undo-dismiss-job"])
 www.linkedin.com##div.job-card-list--is-dismissed
 www.linkedin.com##div[class*="job-card-job-posting-card-wrapper--dismissed"]
 
-! CurseForge Premium button.
-curseforge.com##a.premium-button-container
+! ===========================================================================
+! Meetup
+! ===========================================================================
+! Written against the logged-in home page dump from 2026-12-26. Meetup uses
+! Tailwind utility classes shared by unrelated elements, so rules anchor on ids,
+! aria-labels, data-slot and image paths.
 
-! Stop Pateron from telling they unpublished my fucking page.
-patreon.com##div[role="alert"]:has-text(unpublished)
+! -- Meetup: Header
 
-! Block "No Ads. Start Free Trial" subscription CTA (header)
-weather.com##a[href*="/subscribe?tpcc=mktg-home-mainmenu-subscribe_testA"]
+! "Try Pro" button and its "Free" badge.
+www.meetup.com##div.relative:has(> #try-pro-links)
 
-! Block "Sign In for fewer ads" button (header)
-weather.com##div[data-testid="header-profile"]:has(a[href="/login"] > button)
+! "Start a new group" button and its "30% off" badge. Delete if you organise groups.
+www.meetup.com##div.relative:has(> #start-new-group-link)
 
-! Block "No Ads. Start Free Trial" left rail upgrade CTA
-weather.com##a[href*="/subscribe/checkout?products=e251f39b-afd7-4ad9-9c87-5e2a8ed63fbb"]
+! -- Meetup: Time-limited promotions ("Flash Sale: 50% off Meetup+")
 
+! Banner at the top of the home page.
+www.meetup.com##main > div:has(button[aria-label="Close promotional banner"])
+
+! Modal and its backdrop. Every Meetup dialog shares data-slot="modal-content",
+! so the promo artwork path is what singles this one out.
+www.meetup.com##[data-slot="modal-content"]:has(img[src*="/time-limited-promotion/"])
+www.meetup.com##[data-slot="modal-overlay"]:has(+ [data-slot="modal-content"] img[src*="/time-limited-promotion/"])
+
+! Hiding the modal does not close it, so the page stays scroll-locked. Undo the
+! lock only while this specific modal is the one holding it.
+www.meetup.com##body[data-scroll-locked]:has(> [data-slot="modal-content"] img[src*="/time-limited-promotion/"]):style(overflow: auto !important; margin-right: 0 !important; pointer-events: auto !important;)
+
+! -- Meetup: Optional (delete any line you disagree with)
+
+! Footer: "Meetup Pro" link and app-store badges.
+www.meetup.com##li:has(> a[data-element-name="footer-meetupPro"])
+www.meetup.com##a[data-element-name="footer-googlePlayLogo"]
+www.meetup.com##a[data-element-name="footer-appStoreLogo"]
+
+! Rokt offer frames (third-party upsell/ad platform, proxied through a Meetup
+! subdomain). Untested against the RSVP flow: if attending an event stalls after
+! clicking "Attend", remove this line first.
+||rkt.meetup.com^
+
+! -- Meetup: Meetup+ paywall modal
+! Not present in the dump, so untested. Assumes the paywall uses the same dialog
+! component as the flash-sale modal; the old .z-modal class is gone from it.
+www.meetup.com##[data-slot="modal-content"]:has(img[src*="/meetup-plus-paywall"])
+www.meetup.com##[data-slot="modal-overlay"]:has(+ [data-slot="modal-content"] img[src*="/meetup-plus-paywall"])
+www.meetup.com##body[data-scroll-locked]:has(> [data-slot="modal-content"] img[src*="/meetup-plus-paywall"]):style(overflow: auto !important; margin-right: 0 !important; pointer-events: auto !important;)
+
+! ===========================================================================
+! X / Twitter
+! ===========================================================================
+
+! "Send via Chat" share-menu entry.
 x.com,twitter.com##div[role="menuitem"]:has-text(Send via Chat)
 
+! Grok nav link.
 x.com##a[href="/i/grok"][aria-label="Grok"][role="link"]
 
+! Element-picker rule on generated atomic classes; expect it to break on redesigns.
+x.com##div.css-g5y9jx.r-18u37iz.r-1mmae3n.r-3pj75a.r-13qz1uu.r-1loqt21.r-o7ynqc.r-6416eg.r-1ny4l3l:nth-of-type(1)
+
+! ===========================================================================
+! eBay
+! ===========================================================================
+
+! Home page promo tiles and live-events carousel.
 www.ebay.com##.\@container.flex.flex-col.border-subtle.rounded-50.px-300.hp-xl\:border-solid.hp-xl\:border-1.hp-xl\:col-span-1.hp-md\:col-span-2.hp-md\:h-auto.hp-md\:p-0.hp-xl\:rounded-100.hp-xl\:h-\[436px\].hp-xl\:m-0.hp-xl2\:m-0.hp-md\:mx-400.hp-xl\:mr-\[32px\].hp-xl1\:mr-\[48px\].hp-xl\:p-300
-www.ebay.com##.dp-evo-banner-color-module--homepage-item--container.overflow-hidden.\@container.hp-md\:border-0.hp-md\:border-none.hp-md\:rounded-none.hp-xl\:border-0.hp-xl\:border-none.hp-xl\:rounded-none.hp-xl2\:h-\[436px\].hp-xl2\:border-0.hp-xl2\:border-solid.hp-xl2\:rounded-100 > div.h-full:nth-of-type(1)
-www.ebay.com##.dp-evo-banner-color-module--homepage-item--container.overflow-hidden.\@container.hp-md\:border-0.hp-md\:border-none.hp-md\:rounded-none.hp-xl\:border-0.hp-xl\:border-none.hp-xl\:rounded-none.hp-xl2\:h-\[436px\].hp-xl2\:border-0.hp-xl2\:border-solid.hp-xl2\:rounded-100
+www.ebay.com##.dp-evo-banner-color-module--homepage-item--container
 www.ebay.com###dp-live-events-carousel
 
-www.x.com##div.css-175oi2r.r-18u37iz.r-1mmae3n.r-3pj75a.r-13qz1uu.r-1loqt21.r-o7ynqc.r-6416eg.r-1ny4l3l:nth-of-type(1)
-www.x.com##div.css-g5y9jx.r-18u37iz.r-1mmae3n.r-3pj75a.r-13qz1uu.r-1loqt21.r-o7ynqc.r-6416eg.r-1ny4l3l:nth-of-type(1)
-
+! Ad slots and inline recommendations.
 www.ebay.com##.stream-slot
 www.ebay.com##.m-item-card__inline-recs
 www.ebay.com###placement101468
 www.ebay.com##div[title="advertisement"]
 
-x.com##div.css-g5y9jx.r-18u37iz.r-1mmae3n.r-3pj75a.r-13qz1uu.r-1loqt21.r-o7ynqc.r-6416eg.r-1ny4l3l:nth-of-type(1)
+! ===========================================================================
+! Other sites
+! ===========================================================================
 
-www.meetup.com##.z-modal:has(img[src^="https://secure.meetupstatic.com/next/images/meetup-plus-paywall"])
+! CurseForge: Premium button.
+curseforge.com##a.premium-button-container
 
-! Meetup header: "Try Pro" button and its "Free" badge
-www.meetup.com##div.relative:has(> #try-pro-links)
-! Meetup header: "Start a new group" button and its "30% off" badge
-www.meetup.com##div.relative:has(> #start-new-group-link)
+! Patreon: "unpublished page" alert.
+patreon.com##div[role="alert"]:has-text(unpublished)
+
+! weather.com: "No Ads. Start Free Trial" header and left-rail CTAs, and the
+! "Sign In for fewer ads" header button. The first href includes an A/B test
+! suffix and the third a product UUID, so both may need updating.
+weather.com##a[href*="/subscribe?tpcc=mktg-home-mainmenu-subscribe_testA"]
+weather.com##div[data-testid="header-profile"]:has(a[href="/login"] > button)
+weather.com##a[href*="/subscribe/checkout?products=e251f39b-afd7-4ad9-9c87-5e2a8ed63fbb"]
