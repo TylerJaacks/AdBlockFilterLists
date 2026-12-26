@@ -54,3 +54,12 @@ www.ebay.com##.stream-slot
 www.ebay.com##.m-item-card__inline-recs
 www.ebay.com###placement101468
 www.ebay.com##div[title="advertisement"]
+
+x.com##div.css-g5y9jx.r-18u37iz.r-1mmae3n.r-3pj75a.r-13qz1uu.r-1loqt21.r-o7ynqc.r-6416eg.r-1ny4l3l:nth-of-type(1)
+
+www.meetup.com##.z-modal:has(img[src^="https://secure.meetupstatic.com/next/images/meetup-plus-paywall"])
+
+! Meetup header: "Try Pro" button and its "Free" badge
+www.meetup.com##div.relative:has(> #try-pro-links)
+! Meetup header: "Start a new group" button and its "30% off" badge
+www.meetup.com##div.relative:has(> #start-new-group-link)
