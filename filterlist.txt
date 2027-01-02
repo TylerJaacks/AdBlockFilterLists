@@ -255,3 +255,9 @@ x.com##h2:has-text(/^Push notifications$/):upward(div.border-divider)
 ! Grok buttons outside the nav rail, and the bare icon as a fallback.
 x.com##:is(button, a):has(svg[data-icon="icon-logo-grok"])
 x.com##svg[data-icon="icon-logo-grok"]
+
+! "Want more people to see your reply?" Plus upsell modal, shown after posting a reply.
+! Targets the whole Base UI portal so its full-viewport click-blocker and backdrop go too.
+x.com,twitter.com##[data-base-ui-portal]:has([data-slot="xds-modal-surface"] a[href="/i/premium_sign_up"])
+! The modal sets inline overflow:hidden on <html>; undo it while the modal is mounted.
+x.com,twitter.com##html:has([data-base-ui-portal] [data-slot="xds-modal-surface"] a[href="/i/premium_sign_up"]):style(overflow: auto !important;)
