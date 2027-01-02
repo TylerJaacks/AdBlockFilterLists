@@ -235,3 +235,23 @@ patreon.com##div[role="alert"]:has-text(unpublished)
 weather.com##a[href*="/subscribe?tpcc=mktg-home-mainmenu-subscribe_testA"]
 weather.com##div[data-testid="header-profile"]:has(a[href="/login"] > button)
 weather.com##a[href*="/subscribe/checkout?products=e251f39b-afd7-4ad9-9c87-5e2a8ed63fbb"]
+
+! Nav rail links. No [role="link"]: the current markup has no explicit role
+! attribute, so the old Grok rule no longer matches.
+x.com##a[href="/i/grok"][aria-label="Grok"]
+x.com##a[href="/i/calls"][aria-label="Calls"]
+x.com##a[href="/i/money"][aria-label="Money"]
+x.com##a[data-testid="premium-signup-tab"]
+
+! "Subscribe to Premium" sidebar card.
+x.com##section:has(> div > a[href="/i/premium_sign_up"])
+
+! "You aren't verified yet" callout; targets the wrapper so its margin goes too.
+x.com##div:has(> div[data-slot="xds-callout"] a[href="/i/premium_sign_up"])
+
+! "Push notifications" prompt. Chained, not nested in :has() (see header).
+x.com##h2:has-text(/^Push notifications$/):upward(div.border-divider)
+
+! Grok buttons outside the nav rail, and the bare icon as a fallback.
+x.com##:is(button, a):has(svg[data-icon="icon-logo-grok"])
+x.com##svg[data-icon="icon-logo-grok"]
